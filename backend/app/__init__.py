@@ -43,4 +43,7 @@ def create_app(testing=False):
     from app import categories
     app.register_blueprint(categories.bp)
 
+    from app import stats
+    app.register_blueprint(stats.bp)
+
     return app
