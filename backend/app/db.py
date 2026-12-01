@@ -59,7 +59,9 @@ def reset_cache():
 def _connect_raw():
     if BACKEND == "sqlite":
         import sqlite3
-        return sqlite3.connect(SQLITE_PATH)
+        # check_same_thread=False：Flask 每个请求一个新线程，允许跨线程复用缓存连接。
+        # 前提是请求串行处理（开发/教学场景成立）；高并发写要换成线程独立的连接池
+        return sqlite3.connect(SQLITE_PATH, check_same_thread=False)
     url = DATABASE_URL.replace("-pooler.", ".")
     raw = psycopg2.connect(url, connect_timeout=10)
     raw.autocommit = False
