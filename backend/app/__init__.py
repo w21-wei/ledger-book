@@ -34,4 +34,7 @@ def create_app(testing=False):
     from app import auth
     app.register_blueprint(auth.bp)
 
+    from app import records
+    app.register_blueprint(records.bp)
+
     return app
