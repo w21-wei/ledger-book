@@ -17,9 +17,9 @@ def list_categories():
         return jsonify({"error": "请先登录"}), 401
     conn = db.get_conn()
     rows = conn.execute(
-        "SELECT id, name, kind FROM categories WHERE user_id = %s ORDER BY kind DESC, id",
+        "SELECT id, name, kind FROM categories WHERE user_id = %s ORDER BY kind, id",
         (uid,),
-    ).fetchall()  # ORDER BY kind DESC: expense 在前（income < expense 字母序），常用排前
+    ).fetchall()  # ORDER BY kind: expense 在前（字母序 e < i），支出高频排前
     return jsonify([
         {"id": r[0], "name": r[1], "kind": r[2]} for r in rows
     ])
