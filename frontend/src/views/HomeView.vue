@@ -18,6 +18,7 @@ const total = ref(0)
 const totalPages = ref(1)
 const message = ref('')
 const editing = ref(null)   // 正在编辑的账目（null = 表单处于新增模式）
+const statsTick = ref(0)    // 记/改/删账后 +1，通知统计面板刷新
 
 async function loadRecords() {
     try {
@@ -36,6 +37,7 @@ onMounted(loadRecords)
 function onSaved() {
     editing.value = null
     message.value = ''
+    statsTick.value++               // 图表跟着最新数据走
     loadRecords()
 }
 
@@ -44,6 +46,7 @@ async function onRemove(id) {
     try {
         const data = await api(`/api/records/${id}`, { method: 'DELETE' })
         message.value = data.message
+        statsTick.value++
         loadRecords()
     } catch (e) {
         message.value = e.message
@@ -75,7 +78,7 @@ function logout() {
 
         <RecordForm :initial="editing" @saved="onSaved" @cancel="editing = null" />
 
-        <StatsPanel />
+        <StatsPanel :refresh-key="statsTick" />
 
         <p v-if="message" class="msg">{{ message }}</p>
         <p v-if="total === 0" class="empty">还没有账目，在上面记第一笔吧</p>

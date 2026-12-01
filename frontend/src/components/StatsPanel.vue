@@ -2,9 +2,15 @@
 // 统计面板：月度总览 + 支出分类饼图 + 每日趋势折线图。
 // ECharts 用法三步：init(容器) → setOption(配置) → 响应式更新时 setOption 覆盖。
 // 新知识：onMounted + onBeforeUnmount 生命周期配对（组件卸载时释放图表实例）。
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import { api } from '../api'
+
+// refreshKey：父组件每次"记/改/删账"后把它 +1，watch 到变化就重新拉统计。
+// 这是父子组件通信的常用模式：数据变更事件向上、刷新指令向下（props 向下）
+const props = defineProps({
+    refreshKey: { type: Number, default: 0 },
+})
 
 const month = ref(new Date().toISOString().slice(0, 7))  // 当前月 YYYY-MM
 
@@ -76,6 +82,11 @@ onMounted(async () => {
     pieChart = echarts.init(pieEl.value)
     lineChart = echarts.init(lineEl.value)
     await load()
+})
+
+// 记/改/删账后自动刷新图表
+watch(() => props.refreshKey, (n, old) => {
+    if (n !== old) load()
 })
 
 // 组件卸载时释放实例（否则内存泄漏）
