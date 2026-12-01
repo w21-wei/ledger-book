@@ -1,27 +1,105 @@
 <script setup>
-// 受保护首页：M2 将在这里展示账目列表。
-// 现在验证三件事：守卫放行、读出登录人、退出登录闭环。
+// 首页 = 记账工作台：表单 + 列表 + 分页。
+// Composition API 编排：onMounted 拉数据，ref 管状态，函数处理事件。
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { api } from '../api'
+import RecordForm from '../components/RecordForm.vue'
+import RecordList from '../components/RecordList.vue'
 
 const router = useRouter()
 const username = localStorage.getItem('username') || '(未知)'
 
+const records = ref([])
+const page = ref(1)
+const perPage = 10
+const total = ref(0)
+const totalPages = ref(1)
+const message = ref('')
+const editing = ref(null)   // 正在编辑的账目（null = 表单处于新增模式）
+
+async function loadRecords() {
+    try {
+        const data = await api(`/api/records?page=${page.value}&per_page=${perPage}`)
+        records.value = data.records
+        total.value = data.total
+        totalPages.value = data.total_pages
+        page.value = data.page           // 后端可能纠正页码
+    } catch (e) {
+        message.value = e.message
+    }
+}
+
+onMounted(loadRecords)
+
+function onSaved() {
+    editing.value = null
+    message.value = ''
+    loadRecords()
+}
+
+async function onRemove(id) {
+    if (!confirm('确定删除这一笔吗？')) return
+    try {
+        const data = await api(`/api/records/${id}`, { method: 'DELETE' })
+        message.value = data.message
+        loadRecords()
+    } catch (e) {
+        message.value = e.message
+    }
+}
+
+function startEdit(r) {
+    // 列表接口已返回 category_id，直接回填表单
+    editing.value = { ...r, categoryId: r.category_id }
+}
+
+function goPage(p) {
+    page.value = p
+    loadRecords()
+}
+
 function logout() {
-    localStorage.removeItem('token')      // 无状态 JWT：退出=前端丢弃令牌
-    localStorage.removeItem('username')
-    router.push('/login')                 // 守卫随后也会拦截，双保险
+    localStorage.clear()
+    router.push('/login')
 }
 </script>
 
 <template>
     <div class="home">
-        <h1>💰 记账本</h1>
-        <p>你好，{{ username }}！JWT 已就位，这里是受保护的首页</p>
-        <button @click="logout">退出登录</button>
+        <header>
+            <h1>💰 记账本</h1>
+            <span>{{ username }} <button class="link" @click="logout">退出</button></span>
+        </header>
+
+        <RecordForm :initial="editing" @saved="onSaved" @cancel="editing = null" />
+
+        <p v-if="message" class="msg">{{ message }}</p>
+        <p v-if="total === 0" class="empty">还没有账目，在上面记第一笔吧</p>
+
+        <RecordList
+            v-else
+            :records="records"
+            @edit="startEdit"
+            @remove="onRemove"
+        />
+
+        <div class="pager" v-if="totalPages > 1">
+            <button :disabled="page <= 1" @click="goPage(page - 1)">← 上一页</button>
+            <span>第 {{ page }} / {{ totalPages }} 页 · 共 {{ total }} 笔</span>
+            <button :disabled="page >= totalPages" @click="goPage(page + 1)">下一页 →</button>
+        </div>
     </div>
 </template>
 
 <style scoped>
-.home { max-width: 600px; margin: 40px auto; text-align: center; }
-.home button { padding: 8px 20px; border: none; border-radius: 6px; background: #e74c3c; color: #fff; cursor: pointer; }
+.home { max-width: 640px; margin: 30px auto; padding: 0 16px; }
+header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+header h1 { font-size: 22px; margin: 0; }
+.link { background: none; border: none; color: #e74c3c; cursor: pointer; }
+.msg { color: #e67e22; font-size: 13px; text-align: center; }
+.empty { text-align: center; color: #999; padding: 30px 0; }
+.pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 16px 0; font-size: 14px; }
+.pager button { padding: 6px 14px; border: 1px solid #d0d7de; border-radius: 6px; background: #fff; cursor: pointer; }
+.pager button:disabled { opacity: 0.4; cursor: not-allowed; }
 </style>

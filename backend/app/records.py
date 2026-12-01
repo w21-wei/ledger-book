@@ -96,6 +96,7 @@ def list_records():
     rows = conn.execute(
         """
         SELECT r.id, r.amount, r.kind, r.note, r.spent_on,
+               r.category_id,
                COALESCE(c.name, '已删分类') AS category
         FROM records r
         LEFT JOIN categories c ON c.id = r.category_id
@@ -107,8 +108,8 @@ def list_records():
     ).fetchall()
 
     records = [
-        {"id": r[0], "amount": float(r[1]), "kind": r[2],
-         "note": r[3], "spent_on": r[4], "category": r[5]}
+        {"id": r[0], "amount": float(r[1]), "kind": r[2], "note": r[3],
+         "spent_on": r[4], "category_id": r[5], "category": r[6]}
         for r in rows
     ]
     return jsonify({"records": records, "total": total,
