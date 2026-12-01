@@ -6,6 +6,7 @@ import { useRouter } from 'vue-router'
 import { api } from '../api'
 import RecordForm from '../components/RecordForm.vue'
 import RecordList from '../components/RecordList.vue'
+import StatsPanel from '../components/StatsPanel.vue'
 
 const router = useRouter()
 const username = localStorage.getItem('username') || '(未知)'
@@ -73,6 +74,8 @@ function logout() {
         </header>
 
         <RecordForm :initial="editing" @saved="onSaved" @cancel="editing = null" />
+
+        <StatsPanel />
 
         <p v-if="message" class="msg">{{ message }}</p>
         <p v-if="total === 0" class="empty">还没有账目，在上面记第一笔吧</p>
