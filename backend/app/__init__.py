@@ -15,9 +15,19 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import db
 
+# 前端打包产物目录（npm run build 的输出）；不存在时仍可纯 API 运行
+DIST_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "frontend", "dist",
+)
+
 
 def create_app(testing=False):
-    app = Flask(__name__)
+    # static_folder=None：禁用 Flask 自动静态路由。它默认注册 /<path:filename>
+    # 会与 SPA 回退路由撞车（/login 被它接走去找名为 login 的文件 → 404）。
+    # 改为自己精确声明：/assets/ 走静态，其余回退 index.html
+    static_ok = os.path.isdir(DIST_DIR)
+    app = Flask(__name__, static_folder=None)
     app.config["TESTING"] = testing
     # JWT 签名密钥：从环境读，绝不写死（测试时可用固定值）
     app.config["JWT_SECRET"] = os.environ.get("JWT_SECRET", "dev-only-secret")
@@ -45,5 +55,22 @@ def create_app(testing=False):
 
     from app import stats
     app.register_blueprint(stats.bp)
+
+    # ---- 前端托管（生产模式）----
+    if static_ok:
+        from flask import send_from_directory
+
+        @app.get("/assets/<path:filename>")
+        def assets(filename):
+            return send_from_directory(os.path.join(DIST_DIR, "assets"), filename)
+
+        @app.get("/")
+        def index():
+            return send_from_directory(DIST_DIR, "index.html")
+
+        # SPA 回退：/login 等前端路由在服务器上没有对应文件，统一交给 Vue Router
+        @app.get("/<path:path>")
+        def spa_fallback(path):
+            return send_from_directory(DIST_DIR, "index.html")
 
     return app
