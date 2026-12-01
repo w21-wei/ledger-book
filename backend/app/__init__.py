@@ -37,4 +37,10 @@ def create_app(testing=False):
     from app import records
     app.register_blueprint(records.bp)
 
+    from app import record_ops
+    app.register_blueprint(record_ops.bp)
+
+    from app import categories
+    app.register_blueprint(categories.bp)
+
     return app
