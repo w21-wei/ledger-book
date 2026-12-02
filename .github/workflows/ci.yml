@@ -1,0 +1,38 @@
+# CI 工作流：每次 push / PR 时自动跑全部测试
+# 两个并行任务：后端 pytest（SQLite 临时库，无需外部数据库）+ 前端 vitest
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装后端依赖
+        run: pip install -r backend/requirements.txt
+
+      - name: 跑后端测试
+        run: python -m pytest backend/tests -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 安装前端依赖
+        run: npm ci
+        working-directory: frontend
+
+      - name: 跑前端测试
+        run: npm test
+        working-directory: frontend
