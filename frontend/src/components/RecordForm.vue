@@ -37,15 +37,15 @@ const usableCategories = computed(() =>
 watch(kind, () => { categoryId.value = '' })
 
 // 编辑模式：把行数据填进表单
+// immediate: 挂载时就带 initial 的情况（如路由直达编辑页）也要回填
 watch(() => props.initial, (r) => {
-    if (r) {
-        kind.value = r.kind
-        amount.value = String(r.amount)
-        categoryId.value = r.categoryId
-        note.value = r.note || ''
-        spentOn.value = r.spentOn
-    }
-})
+    if (!r) return
+    kind.value = r.kind
+    amount.value = String(r.amount)
+    categoryId.value = r.categoryId
+    note.value = r.note || ''
+    spentOn.value = r.spentOn
+}, { immediate: true })
 
 async function submit() {
     if (busy.value) return
