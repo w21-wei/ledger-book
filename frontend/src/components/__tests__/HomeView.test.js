@@ -89,7 +89,9 @@ describe('HomeView 工作台页面', () => {
         const wrapper = mountView()
         await flushPromises()
 
-        await wrapper.find('header .link').trigger('click')
+        // 顶栏现在有两个 .link 按钮（改密码/退出），按文字精确定位
+        const logoutBtn = wrapper.findAll('header .link').find(b => b.text() === '退出')
+        await logoutBtn.trigger('click')
         expect(localStorage.getItem('token')).toBeNull()
         expect(pushMock).toHaveBeenCalledWith('/login')
     })
