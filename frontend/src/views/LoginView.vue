@@ -4,6 +4,7 @@
 // 失败 → 显示后端的 error 信息
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { api } from '../api'   // M2 建立统一请求层后补齐：LoginView 原来用裸 fetch
 
 const router = useRouter()
 const mode = ref('login')        // 'login' | 'register'，两个模式共用一套输入框
@@ -17,21 +18,16 @@ async function submit() {
     busy.value = true
     message.value = ''
     try {
-        const res = await fetch(`/api/auth/${mode.value}`, {
+        // api 层已处理：令牌头、非 2xx 抛 Error(后端 error 信息)
+        const data = await api(`/api/auth/${mode.value}`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: username.value.trim(), password: password.value }),
+            body: { username: username.value.trim(), password: password.value },
         })
-        const data = await res.json()
-        if (res.ok) {
-            localStorage.setItem('token', data.token)      // 守卫检查的就是这个键
-            localStorage.setItem('username', data.username)
-            router.push('/')                               // 令牌就位 → 进受保护页
-        } else {
-            message.value = data.error || '操作失败'
-        }
-    } catch {
-        message.value = '网络错误：后端没启动？'
+        localStorage.setItem('token', data.token)      // 守卫检查的就是这个键
+        localStorage.setItem('username', data.username)
+        router.push('/')                               // 令牌就位 → 进受保护页
+    } catch (e) {
+        message.value = e.message
     } finally {
         busy.value = false
     }
