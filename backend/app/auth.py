@@ -98,3 +98,32 @@ def login():
 
     return jsonify({"message": "登录成功", "token": make_token(row[0], username),
                     "username": username})
+
+
+@bp.put("/password")
+def change_password():
+    """修改密码：登录态 + 旧密码验证 + 新密码强度校验。
+    安全要点：不验证旧密码的话，任何拿到已解锁设备的人都能直接霸占账号。"""
+    uid = current_user_id()
+    if uid is None:
+        return jsonify({"error": "请先登录"}), 401
+
+    data = request.get_json(silent=True) or {}
+    old_password = data.get("old_password") or ""
+    new_password = data.get("new_password") or ""
+    if len(new_password) < 6:
+        return jsonify({"error": "新密码至少 6 位"}), 400
+
+    conn = db.get_conn()
+    row = conn.execute(
+        "SELECT password_hash FROM users WHERE id = %s", (uid,)
+    ).fetchone()
+    if row is None or not bcrypt.checkpw(old_password.encode("utf-8"), row[0].encode("utf-8")):
+        return jsonify({"error": "旧密码不正确"}), 400
+    if bcrypt.checkpw(new_password.encode("utf-8"), row[0].encode("utf-8")):
+        return jsonify({"error": "新密码不能与旧密码相同"}), 400
+
+    new_hash = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", (new_hash, uid))
+    conn.commit()
+    return jsonify({"message": "密码修改成功，下次登录请使用新密码"})
