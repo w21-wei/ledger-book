@@ -8,6 +8,7 @@ import RecordForm from '../components/RecordForm.vue'
 import RecordList from '../components/RecordList.vue'
 import StatsPanel from '../components/StatsPanel.vue'
 import PasswordForm from '../components/PasswordForm.vue'
+import CategoryManager from '../components/CategoryManager.vue'
 
 const router = useRouter()
 const username = localStorage.getItem('username') || '(未知)'
@@ -21,6 +22,12 @@ const message = ref('')
 const editing = ref(null)   // 正在编辑的账目（null = 表单处于新增模式）
 const statsTick = ref(0)    // 记/改/删账后 +1，通知统计面板刷新
 const showPwForm = ref(false)  // 修改密码面板开关
+const showCatPanel = ref(false) // 分类管理面板开关
+const catTick = ref(0)      // 分类增删后 +1，通知记账表单刷新分类下拉
+
+function onCategoriesChanged() {
+    catTick.value++
+}
 
 function onPwDone() {
     showPwForm.value = false
@@ -82,14 +89,16 @@ function logout() {
             <h1>💰 记账本</h1>
             <span>
                 {{ username }}
+                <button class="link" @click="showCatPanel = !showCatPanel">分类</button>
                 <button class="link" @click="showPwForm = !showPwForm">改密码</button>
                 <button class="link" @click="logout">退出</button>
             </span>
         </header>
 
+        <CategoryManager v-if="showCatPanel" :refresh-key="catTick" @changed="onCategoriesChanged" />
         <PasswordForm v-if="showPwForm" @done="onPwDone" @cancel="showPwForm = false" />
 
-        <RecordForm :initial="editing" @saved="onSaved" @cancel="editing = null" />
+        <RecordForm :initial="editing" :refresh-key="catTick" @saved="onSaved" @cancel="editing = null" />
 
         <StatsPanel :refresh-key="statsTick" />
 
