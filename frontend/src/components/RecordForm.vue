@@ -9,6 +9,7 @@ import { api } from '../api'
 
 const props = defineProps({
     initial: { type: Object, default: null },  // 非 null = 编辑模式
+    refreshKey: { type: Number, default: 0 },  // 分类管理变动后 +1，重新拉分类
 })
 const emit = defineEmits(['saved', 'cancel'])
 
@@ -25,8 +26,14 @@ const message = ref('')
 const busy = ref(false)
 
 const categories = ref([])
-onMounted(async () => {
+async function loadCategories() {
     categories.value = await api('/api/categories')
+}
+onMounted(loadCategories)
+
+// 分类管理面板增删后，父组件让 refreshKey +1 → 这里重拉下拉框数据
+watch(() => props.refreshKey, (n, old) => {
+    if (n !== old) loadCategories()
 })
 
 const usableCategories = computed(() =>
