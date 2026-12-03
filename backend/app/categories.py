@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """分类蓝图：当前用户的分类列表（前端下拉框数据源）。
+【主分支紧急修复】调整列表排序：支出类在前，同类内按创建时间正序。
 注意每个接口都带 user_id 隔离——M2 的主线纪律。"""
 
 from flask import Blueprint, jsonify
